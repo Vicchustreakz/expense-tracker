@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';import {doc,onSnapshot,setDoc} from 'firebase/firestore';
 import {configured,db} from './firebase';import {setCurrency} from './data';
-export interface S{mode?:string;accent?:string;currency?:string;name?:string;photo?:string;gradient?:string}
+export interface S{mode?:string;accent?:string;currency?:string;name?:string;photo?:string;gradient?:string;cycleLength?:number;periodLength?:number}
 export function useSettings(uid:string|null){
  const live=configured&&!!uid;const [s,setS]=useState<S>({});
  const latest=useRef<S>({}),pend=useRef<S>({}),t=useRef<any>();

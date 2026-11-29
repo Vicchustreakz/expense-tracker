@@ -1,4 +1,4 @@
-import {ReactNode} from 'react';import {Moon,Sun} from 'lucide-react';import {catOf,icons} from './data';
+import {ReactNode,RefObject,KeyboardEvent,CSSProperties,useEffect,useRef,useState} from 'react';import {createPortal} from 'react-dom';import {Moon,Sun,ChevronDown,ChevronLeft,ChevronRight,CalendarDays,Check as CheckIcon} from 'lucide-react';import {catOf,icons} from './data';import {TxHelper,Format,MONTHS} from './helpers';
 export const GlassCard=({className='',children}:{className?:string;children:ReactNode})=>
  <div className={`min-w-0 rounded-3xl border border-line bg-card/60 p-4 shadow-lg shadow-black/5 backdrop-blur-xl sm:p-5 ${className}`}>{children}</div>;
 export function CategoryIcon({id,size=18}:{id:string;size?:number}){const c=catOf(id),I=icons[c.icon]??icons.Tag;
@@ -17,3 +17,54 @@ export function ThemeToggle({mode,onChange,collapsed=false}:{mode:string;onChang
   <span className={collapsed?'md:hidden':''}>{dark?'Dark':'Light'} mode</span>{collapsed&&<Tip text={dark?'Dark mode':'Light mode'}/>}</button>;}
 export const TabButton=({label,icon:I,active,onClick}:{label:string;icon:any;active:boolean;onClick:()=>void})=>
  <button onClick={onClick} aria-current={active?'page':undefined} className={`flex flex-1 flex-col items-center gap-0.5 text-[11px] ${active?'font-medium text-accent':'text-muted'}`}><I size={20}/>{label}</button>;
+
+const trigger='flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-card/80 px-3 py-2 text-left text-sm backdrop-blur transition hover:border-accent/60';
+/** Floating panel rendered in <body> (fixed position) so cards, blur layers and overflow never cover or clip it. */
+function Popup({anchor,onClose,height,width,children,role,label}:{anchor:RefObject<HTMLElement>;onClose:()=>void;height:number;width?:number;children:ReactNode;role:string;label:string}){
+ const box=useRef<HTMLDivElement>(null),r=anchor.current!.getBoundingClientRect(),w=width??r.width;
+ const above=window.innerHeight-r.bottom<height+8&&r.top>height+8;
+ const style:CSSProperties={position:'fixed',zIndex:60,minWidth:w,left:Math.max(8,Math.min(r.left,window.innerWidth-w-8)),top:above?r.top-height-4:r.bottom+4};
+ useEffect(()=>{const inBox=(e:Event)=>!!box.current?.contains(e.target as Node);
+  const away=(e:Event)=>{if(!inBox(e)&&!anchor.current?.contains(e.target as Node))onClose();},scroll=(e:Event)=>{if(!inBox(e))onClose();};
+  document.addEventListener('mousedown',away);window.addEventListener('scroll',scroll,true);window.addEventListener('resize',onClose);
+  return()=>{document.removeEventListener('mousedown',away);window.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',onClose);};},[]);
+ return createPortal(<div ref={box} role={role} aria-label={label} style={style} className="rounded-2xl border border-line bg-card shadow-2xl">{children}</div>,document.body);}
+/** Themed replacement for the native <select>, whose option list can't be styled. */
+export function Select({value,onChange,options,label,className=''}:{value:string;onChange:(v:string)=>void;options:{value:string;label:string}[];label:string;className?:string}){
+ const [open,setOpen]=useState(false),[hi,setHi]=useState(0),ref=useRef<HTMLDivElement>(null);
+ const current=()=>Math.max(0,options.findIndex(o=>o.value===value));
+ const pick=(v:string)=>{onChange(v);setOpen(false);};
+ const onKey=(e:KeyboardEvent)=>{
+  if(e.key==='Escape'){setOpen(false);return;}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!open){setHi(current());setOpen(true);return;}setHi(i=>Math.min(Math.max(i+(e.key==='ArrowDown'?1:-1),0),options.length-1));}
+  if((e.key==='Enter'||e.key===' ')&&open){e.preventDefault();if(options[hi])pick(options[hi].value);}};
+ return <div ref={ref} className={`relative ${className}`} onKeyDown={onKey}>
+  <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={label} className={trigger} onClick={()=>{setHi(current());setOpen(!open);}}>
+   <span className="truncate">{options.find(o=>o.value===value)?.label??'Select'}</span><ChevronDown size={16} className={`shrink-0 text-muted transition ${open?'rotate-180':''}`}/></button>
+  {open&&<Popup anchor={ref} onClose={()=>setOpen(false)} height={Math.min(240,options.length*36+8)} role="listbox" label={label}><ul className="m-0 max-h-60 list-none overflow-auto p-1">{options.map((o,i)=>
+   <li key={o.value} role="option" aria-selected={o.value===value} onMouseEnter={()=>setHi(i)} onClick={()=>pick(o.value)}
+    className={`flex cursor-pointer items-center justify-between gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm ${i===hi?'bg-accent/15':''} ${o.value===value?'font-medium text-accent':''}`}>{o.label}{o.value===value&&<CheckIcon size={14}/>}</li>)}</ul></Popup>}</div>;}
+/** Themed replacement for <input type="date">; value is YYYY-MM-DD. */
+export function DatePicker({value,onChange,label,placeholder='Select date',clearable=true,className=''}:{value:string;onChange:(v:string)=>void;label:string;placeholder?:string;clearable?:boolean;className?:string}){
+ const [open,setOpen]=useState(false),ref=useRef<HTMLDivElement>(null);
+ const anchor=()=>value?new Date(value+'T00:00'):new Date();
+ const [view,setView]=useState({y:anchor().getFullYear(),m:anchor().getMonth()});
+ const toggle=()=>{if(!open){const a=anchor();setView({y:a.getFullYear(),m:a.getMonth()});}setOpen(!open);};
+ const shift=(n:number)=>{const d=new Date(view.y,view.m+n,1);setView({y:d.getFullYear(),m:d.getMonth()});};
+ const choose=(v:string)=>{onChange(v);setOpen(false);};
+ const today=TxHelper.isoDate(new Date()),lead=new Date(view.y,view.m,1).getDay();
+ const arrow='grid size-8 place-items-center rounded-lg text-muted hover:bg-line/50';
+ return <div ref={ref} className={`relative ${className}`} onKeyDown={e=>e.key==='Escape'&&setOpen(false)}>
+  <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={label} className={trigger} onClick={toggle}><span className={value?'':'text-muted'}>{value?Format.shortDate(value):placeholder}</span><CalendarDays size={16} className="shrink-0 text-muted"/></button>
+  {open&&<Popup anchor={ref} onClose={()=>setOpen(false)} width={288} height={340} role="dialog" label={label}><div className="p-3">
+   <div className="mb-2 flex items-center justify-between"><button type="button" aria-label="Previous month" className={arrow} onClick={()=>shift(-1)}><ChevronLeft size={16}/></button><b className="text-sm">{MONTHS[view.m]} {view.y}</b><button type="button" aria-label="Next month" className={arrow} onClick={()=>shift(1)}><ChevronRight size={16}/></button></div>
+   <div className="grid grid-cols-7 gap-1 text-center text-xs">{['Su','Mo','Tu','We','Th','Fr','Sa'].map(d=><span key={d} className="py-1 text-muted">{d}</span>)}
+    {Array.from({length:lead},(_,i)=><span key={'e'+i}/>)}
+    {Array.from({length:TxHelper.daysIn(view.y,view.m)},(_,i)=>{const iso=`${TxHelper.monthKey(view.y,view.m)}-${TxHelper.pad(i+1)}`,sel=iso===value;
+     return <button type="button" key={iso} aria-pressed={sel} onClick={()=>choose(iso)} className={`grid size-8 place-items-center rounded-lg text-sm transition ${sel?'text-white':iso===today?'ring-1 ring-accent hover:bg-line/50':'hover:bg-line/50'}`} style={sel?{background:'var(--grad)'}:undefined}>{i+1}</button>;})}</div>
+   <div className="mt-2 flex justify-between border-t border-line pt-2 text-sm"><button type="button" className="px-2 text-accent" onClick={()=>choose(today)}>Today</button>{clearable&&<button type="button" className="px-2 text-muted" onClick={()=>choose('')}>Clear</button>}</div></div></Popup>}</div>;}
+export function Checkbox({checked,onChange,children}:{checked:boolean;onChange:(v:boolean)=>void;children:ReactNode}){
+ return <label className="flex cursor-pointer select-none items-center gap-2 text-sm"><input type="checkbox" className="peer sr-only" checked={checked} onChange={e=>onChange(e.target.checked)}/>
+  <span className="grid size-5 place-items-center rounded-md border border-line bg-card/80 text-white transition peer-checked:border-transparent peer-checked:[background:var(--grad)] peer-focus-visible:ring-2 peer-focus-visible:ring-accent [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100"><CheckIcon size={13} strokeWidth={3}/></span>{children}</label>;}
+export const Chip=({on,onClick,children,color}:{on:boolean;onClick:()=>void;children:ReactNode;color?:string})=>
+ <button type="button" aria-pressed={on} onClick={onClick} className={`rounded-full border px-3 py-1 text-xs transition ${on?'border-transparent text-white':'border-line text-muted hover:bg-line/40'}`} style={on?{background:color??'var(--grad)'}:undefined}>{children}</button>;

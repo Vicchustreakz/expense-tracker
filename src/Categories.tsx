@@ -1,3 +1,4 @@
+import {Select} from './components';
 import {TxHelper,Format} from './helpers';
 import {curr} from './data';
 import {useState} from 'react';import {Plus,Pencil,Trash2} from 'lucide-react';
@@ -18,7 +19,7 @@ export default function Categories({cats,tx,save,remove}:{cats:Cat[];tx:Tx[];sav
    <h3>{f.id?'Edit category':'Add category'}</h3>
    <input required placeholder="Name" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
    <input placeholder="Tag, e.g. #gym" value={f.tag} onChange={e=>setF({...f,tag:e.target.value})}/>
-   <select value={f.type} onChange={e=>setF({...f,type:e.target.value as Cat['type']})}><option value="expense">Expense</option><option value="income">Income</option></select>
+   <Select label="Category type" value={f.type} onChange={v=>setF({...f,type:v as Cat['type']})} options={[{value:'expense',label:'Expense'},{value:'income',label:'Income'}]}/>
    <div className="picker">{Object.entries(icons).map(([n,I])=><button type="button" key={n} aria-label={n} aria-pressed={f.icon===n} className={f.icon===n?'on':''} onClick={()=>setF({...f,icon:n})}><I size={18}/></button>)}</div>
    <div className="sw">{SW.map(c=><button type="button" key={c} aria-label={c} className={f.color===c?'on':''} style={{background:c}} onClick={()=>setF({...f,color:c})}/>)}<input type="color" value={f.color} onChange={e=>setF({...f,color:e.target.value})} aria-label="Custom color"/></div>
    <div className="row"><button type="button" className="ghost" onClick={()=>setF(null)}>Cancel</button><button className="btn">Save category</button></div></form></div>}
