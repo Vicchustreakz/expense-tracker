@@ -10,6 +10,7 @@ export default function Transactions({tx,y,m,onEdit,onDelete}:{tx:Tx[];y:number;
  const rows=useMemo(()=>TxHelper.sortByDate(TxHelper.applyFilter(tx,applied),asc),[tx,applied,asc]);
  const chart=useMemo(()=>TxHelper.dailyTotals(rows,1,TxHelper.daysIn(y,m)),[rows,y,m]);
  const groups=useMemo(()=>TxHelper.groupByDate(rows),[rows]);
+ const top=useMemo(()=>Math.max(10,Math.ceil(Math.max(0,...tx.map(t=>t.amount)))),[tx]);
  const reset=()=>{setDraft(TxHelper.defaultCriteria);setApplied(TxHelper.defaultCriteria);};
  const axes=[<XAxis key="x" dataKey="day" {...chartAxis}/>,<YAxis key="y" {...chartAxis} width={36}/>,<Tooltip key="t" contentStyle={TS} cursor={view==='bar'?{fill:'var(--line)'}:undefined}/>];
  return <section className="space-y-4">
@@ -25,14 +26,14 @@ export default function Transactions({tx,y,m,onEdit,onDelete}:{tx:Tx[];y:number;
   {open&&<GlassCard><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
    <Select label="Category" value={draft.categoryId} onChange={v=>setDraft({...draft,categoryId:v})} options={[{value:'',label:'All categories'},...categories.map(c=>({value:c.id,label:c.name}))]}/>
    <DatePicker label="From date" placeholder="From date" value={draft.from} onChange={v=>setDraft({...draft,from:v})}/><DatePicker label="To date" placeholder="To date" value={draft.to} onChange={v=>setDraft({...draft,to:v})}/>
-   <label className="flex flex-col gap-1 text-xs text-muted">Amount up to {draft.maxAmount}<input type="range" className="accent-accent" min={10} max={5000} value={draft.maxAmount} onChange={e=>setDraft({...draft,maxAmount:+e.target.value})}/></label></div>
+   <label className="flex flex-col gap-1 text-xs text-muted">Amount up to {draft.maxAmount>=top?'any':draft.maxAmount}<input type="range" className="accent-accent" min={0} max={top} value={Math.min(draft.maxAmount,top)} onChange={e=>{const v=+e.target.value;setDraft({...draft,maxAmount:v>=top?Infinity:v});}}/></label></div>
    <div className="mt-4 flex flex-wrap items-center gap-5">{TYPES.map(k=><Checkbox key={k} checked={draft.types[k]} onChange={v=>setDraft({...draft,types:{...draft.types,[k]:v}})}><span className="capitalize">{k}</span></Checkbox>)}
     <span className="ml-auto flex gap-2"><button className={field} onClick={reset}>Reset</button><button className="rounded-xl px-4 py-2 text-sm text-white" style={{background:'var(--grad)'}} onClick={()=>setApplied(draft)}>Apply</button></span></div></GlassCard>}
   {groups.length===0&&<GlassCard><p className="text-sm text-muted">No entries match. Change the filters or add a new entry.</p></GlassCard>}
   <div className="grid items-start gap-5 md:grid-cols-2">{groups.map(([date,list])=><div key={date}>
    <div className="mb-2 flex items-center justify-between px-1 text-sm text-muted"><span>{Format.longDate(date)}</span><span>Total <b className="text-fg">{Format.amount(TxHelper.netChange(list))}</b></span></div>
    <div className="grid gap-2">{list.map(t=>{const cat=catOf(t.categoryId);return <div key={t.id} role="button" tabIndex={0} aria-label={`Edit ${cat.name}`} onClick={()=>onEdit(t)} onKeyDown={e=>e.key==='Enter'&&onEdit(t)}
-     className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-card/70 p-3 backdrop-blur transition hover:bg-card/90">
+     className="glass flex cursor-pointer items-center gap-3 rounded-2xl p-3 transition hover:brightness-105">
      <CategoryIcon id={t.categoryId}/>
      <div className="min-w-0 flex-1"><p className="truncate font-medium">{cat.name}</p>
       <p className="flex items-center gap-1 truncate text-xs text-muted">{t.toAccountId?<><CornerDownRight size={12}/>{accOf(t.accountId).name} → {accOf(t.toAccountId).name}</>:accOf(t.accountId).name}{t.note&&<> · {t.note}</>}</p></div>

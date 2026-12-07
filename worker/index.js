@@ -7,4 +7,7 @@ export default{async fetch(req){const u=new URL(req.url);
   const out=await Promise.all(syms.map(async s=>{try{const r=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?interval=1d&range=1d`,{headers:UA});const m=(await r.json()).chart.result[0].meta;
    return {symbol:s,price:m.regularMarketPrice,prev:m.previousClose??m.chartPreviousClose,high:m.regularMarketDayHigh,low:m.regularMarketDayLow};}catch{return {symbol:s};}}));
   return new Response(JSON.stringify(out),{headers:H});}
+ if(u.pathname==='/gold'){const get=async s=>{try{const r=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?interval=1d&range=1d`,{headers:UA});const m=(await r.json()).chart.result[0].meta;return {price:m.regularMarketPrice,prev:m.previousClose??m.chartPreviousClose};}catch{return null;}};
+  let gold=await get('XAUUSD=X');if(!gold||!gold.price)gold=await get('GC=F');
+  return new Response(JSON.stringify({gold,usdInr:await get('INR=X')}),{headers:H});}
  return new Response('ok',{headers:H});}};

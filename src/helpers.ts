@@ -1,15 +1,18 @@
-import {curr} from './data';import type {Tx,TxType,Period,Todo} from './types';
+import {curr} from './data';import type {Tx,TxType,Period,Todo,Acc,Emi,Debt} from './types';
+export const compact=<T extends object>(o:T):T=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined)) as T;
 export interface TxCriteria{categoryId:string;from:string;to:string;maxAmount:number;types:Record<TxType,boolean>}
 /** Every query/aggregate over a list of transactions lives here so screens never re-implement them. */
 export const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 export class TxHelper{
- static readonly defaultCriteria:TxCriteria={categoryId:'',from:'',to:'',maxAmount:5000,types:{expense:true,income:true,transfer:true}};
+ static readonly defaultCriteria:TxCriteria={categoryId:'',from:'',to:'',maxAmount:Infinity,types:{expense:true,income:true,transfer:true}};
  static pad(n:number){return String(n).padStart(2,'0');}
  static monthKey(y:number,m:number){return `${y}-${TxHelper.pad(m+1)}`;}
  static monthRange(y:number,m:number){const k=TxHelper.monthKey(y,m);return {from:`${k}-01`,to:`${k}-31`};}
  static isoDate(d:Date){return `${d.getFullYear()}-${TxHelper.pad(d.getMonth()+1)}-${TxHelper.pad(d.getDate())}`;}
  static addDays(iso:string,n:number){const d=new Date(iso+'T00:00');d.setDate(d.getDate()+n);return TxHelper.isoDate(d);}
  static daysBetween(a:string,b:string){return Math.round((new Date(b+'T00:00').getTime()-new Date(a+'T00:00').getTime())/864e5);}
+ static addMonths(iso:string,n:number){const d=new Date(iso+'T00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,TxHelper.daysIn(d.getFullYear(),d.getMonth())));return TxHelper.isoDate(d);}
+ static inMonth(l:Tx[],y:number,m:number){const k=TxHelper.monthKey(y,m);return l.filter(t=>t.date.startsWith(k));}
  static daysIn(y:number,m:number){return new Date(y,m+1,0).getDate();}
  static dayOf(t:Tx){return +t.date.slice(8);}
  static sumAmounts(l:Tx[]){return l.reduce((s,t)=>s+t.amount,0);}
@@ -81,4 +84,32 @@ export class TodoHelper{
   return [...l].sort((a,b)=>Number(b.pinned)-Number(a.pinned)||cmp[by](a,b));}
  static groupBy(l:Todo[],by:string):[string,Todo[]][]{if(by==='none')return [['',l]];const g:Record<string,Todo[]>={};l.forEach(t=>(g[by==='list'?t.list:t.priority]??=[]).push(t));
   return Object.entries(g).sort(([a],[b])=>by==='priority'?TodoHelper.rank(a)-TodoHelper.rank(b):a.localeCompare(b));}
+}
+
+/** Account balances (all time): opening + income - expenses, plus/minus transfers. Credit cards run negative = amount owed. */
+export class AccountHelper{
+ static balance(a:Acc,all:Tx[]){return a.opening+all.reduce((s,t)=>t.accountId===a.id?s+(t.type==='transfer'?-t.amount:TxHelper.signed(t)):t.type==='transfer'&&t.toAccountId===a.id?s+t.amount:s,0);}
+ static summary(accs:Acc[],all:Tx[]){let cash=0,cards=0;accs.forEach(a=>{const b=AccountHelper.balance(a,all);if(a.type==='credit')cards+=b;else cash+=b;});return {cash,dues:-cards,net:cash+cards};}
+}
+export const CARD_THEMES:Record<string,{name:string;from:string;to:string}>={
+ aurora:{name:'Aurora',from:'#6d5dfc',to:'#22d3ee'},sunset:{name:'Sunset',from:'#f59e0b',to:'#ec4899'},ocean:{name:'Ocean',from:'#2563eb',to:'#38bdf8'},
+ forest:{name:'Forest',from:'#059669',to:'#a3e635'},graphite:{name:'Graphite',from:'#374151',to:'#9ca3af'},rose:{name:'Rose',from:'#e11d48',to:'#f9a8d4'},violet:{name:'Violet',from:'#7c3aed',to:'#f0abfc'}};
+export class CardHelper{
+ static theme(k?:string){return CARD_THEMES[k??'']??CARD_THEMES.aurora;}
+ static outstanding(a:Acc,all:Tx[]){return Math.max(0,-AccountHelper.balance(a,all));}
+ /** Next calendar date (today or later) that falls on the given day of the month. */
+ static nextDate(day:number,today=new Date()){const at=(y:number,m:number)=>TxHelper.isoDate(new Date(y,m,Math.min(day,TxHelper.daysIn(y,m)))),t=TxHelper.isoDate(today),c=at(today.getFullYear(),today.getMonth());
+  if(c>=t)return c;const n=new Date(today.getFullYear(),today.getMonth()+1,1);return at(n.getFullYear(),n.getMonth());}
+}
+export class EmiHelper{
+ static remaining(e:Emi){return Math.max(0,e.months-e.paid);}
+ static remainingAmount(e:Emi){return EmiHelper.remaining(e)*e.amount;}
+ static nextDue(e:Emi){return TxHelper.addMonths(e.start,e.paid);}
+}
+export class DebtHelper{
+ static paid(d:Debt){return d.payments.reduce((s,p)=>s+p.amount,0);}
+ static remaining(d:Debt){return Math.max(0,d.amount-DebtHelper.paid(d));}
+ static isSettled(d:Debt){return DebtHelper.remaining(d)<=0;}
+ static isOverdue(d:Debt,today:string){return !DebtHelper.isSettled(d)&&!!d.due&&d.due<today;}
+ static totals(l:Debt[]){return l.reduce((s,d)=>d.direction==='given'?{...s,receive:s.receive+DebtHelper.remaining(d)}:{...s,owe:s.owe+DebtHelper.remaining(d)},{receive:0,owe:0});}
 }

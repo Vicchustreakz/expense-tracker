@@ -1,8 +1,10 @@
 export type TxType='expense'|'income'|'transfer';
-export interface Tx{id:string;date:string;categoryId:string;accountId:string;type:TxType;amount:number;note?:string;toAccountId?:string}
+export interface Tx{id:string;date:string;categoryId:string;accountId:string;type:TxType;amount:number;note?:string;toAccountId?:string;debtId?:string}
 export interface Cat{id:string;name:string;tag:string;icon:string;color:string;type:'expense'|'income'}
-export interface Acc{id:string;name:string;type:'bank'|'cash'|'card'|'wallet'|'savings';icon:string;color:string;opening:number}
+export interface Acc{id:string;name:string;type:'bank'|'cash'|'card'|'wallet'|'savings'|'credit';icon:string;color:string;opening:number;limit?:number;billingDay?:number;dueDay?:number;network?:string;last4?:string;expiry?:string;holder?:string;theme?:string;frozen?:boolean}
 export interface Period{id:string;start:string;end:string}
 export interface SymptomLog{id:string;date:string;flow:string;mood:string;symptoms:string[];note:string}
 export interface Subtask{id:string;text:string;done:boolean}
 export interface Todo{id:string;title:string;notes:string;due:string;priority:'low'|'medium'|'high';list:string;tags:string[];subtasks:Subtask[];repeat:'none'|'daily'|'weekly'|'monthly';done:boolean;doneAt:number;pinned:boolean;createdAt:number}
+export interface Emi{id:string;product:string;cardId:string;months:number;amount:number;start:string;paid:number;note:string}
+export interface Debt{id:string;person:string;direction:'given'|'taken';amount:number;date:string;due:string;note:string;accountId:string;payments:{id:string;date:string;amount:number;note:string}[];createdAt:number}
