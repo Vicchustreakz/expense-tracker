@@ -1,5 +1,5 @@
 // Offline support: the app shell and static files are cached as they are used. Firebase and API calls are never touched.
-const CACHE='expense-tracker-v1';
+const CACHE='lifestyle-tracker-v2';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);

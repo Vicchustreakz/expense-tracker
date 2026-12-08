@@ -43,12 +43,14 @@ export default function Cards(p:Props){
  const open=(k:'limit'|'due'|'pay')=>{if(!card)return;if(k==='limit')setVal(card.limit?String(card.limit):'');if(k==='due'){setVal(card.dueDay?String(card.dueDay):'');setVal2(card.billingDay?String(card.billingDay):'');}if(k==='pay'){setVal(owed?String(owed):'');setFrom(banks[0]?.id??'');}setDlg({k});};
  const patch=(x:Partial<Acc>)=>card&&p.saveCard(compact({...card,...x}) as Acc);
  const act=(Icon:any,label:string,onClick:()=>void)=><button onClick={onClick} className="flex flex-col items-center gap-1 text-xs text-muted"><span className="glass grid size-12 place-items-center rounded-full text-fg"><Icon size={18}/></span>{label}</button>;
+ const n=p.cards.length,idx=Math.max(0,p.cards.findIndex(c=>c.id===card?.id));
  return <div className="space-y-4">
   <div className="flex items-center justify-between"><p className="text-sm text-muted">{p.cards.length} {p.cards.length===1?'card':'cards'}</p><button className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm text-white" style={{background:'var(--grad)'}} onClick={()=>setDlg({k:'edit'})}><Plus size={16}/>Add card</button></div>
   {!card&&<GlassCard><p className="text-sm text-muted">No credit cards yet. Add one to track its limit, due date, spends and EMIs.</p></GlassCard>}
   {card&&<div className="grid gap-4 lg:grid-cols-12">
    <div className="space-y-4 lg:col-span-5">
-    <div className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2">{p.cards.map(c=><button key={c.id} aria-label={`Select ${c.name}`} aria-pressed={c.id===card.id} onClick={()=>setSelId(c.id)} className={`w-72 shrink-0 snap-center transition sm:w-80 ${c.id===card.id?'':'scale-95 opacity-60'}`}><CardVisual a={c}/></button>)}</div>
+    <div className="mx-auto w-full max-w-sm" style={{paddingTop:Math.min(n-1,3)*16}}><div className="relative aspect-[1.586]">{p.cards.map((c,i)=>{const r=(i-idx+n)%n,v=Math.min(r,3);
+     return <button key={c.id} aria-label={`Select ${c.name}`} aria-pressed={r===0} onClick={()=>setSelId(c.id)} className="absolute inset-0 origin-top rounded-3xl motion-reduce:!transition-none" style={{zIndex:n-r,transform:`translateY(${-v*16}px) scale(${1-v*.05})`,opacity:r>3?0:1-v*.12,pointerEvents:r>3?'none':'auto',transition:'transform .5s cubic-bezier(.22,1,.36,1),opacity .5s'}}><CardVisual a={c}/></button>;})}</div></div>
     <div className="flex justify-around">{act(Gauge,'Card limit',()=>open('limit'))}{act(CalendarClock,'Due date',()=>open('due'))}{act(Snowflake,card.frozen?'Unfreeze':'Freeze',()=>patch({frozen:!card.frozen}))}{act(Info,'Details',()=>setDlg({k:'details'}))}</div>
     <div className="flex justify-center gap-6 text-sm"><button className="flex items-center gap-1 text-accent" onClick={()=>setDlg({k:'edit',card})}><Pencil size={14}/>Edit card</button><button className="expense flex items-center gap-1" onClick={()=>p.removeCard(card.id)}><Trash2 size={14}/>Delete card</button></div></div>
    <div className="space-y-4 lg:col-span-7">

@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {onAuthStateChanged,User} from 'firebase/auth';import {signInWithGoogle,signOutEverywhere} from './auth';
 import {LayoutDashboard,ArrowLeftRight,Tags,Scale,Landmark,CalendarDays,Settings,Plus,LogOut,TrendingUp,History as HistoryIcon,ChevronsLeft,ChevronsRight,Menu,CalendarCheck,Flower2,ListChecks,Coins,CreditCard,HandCoins} from 'lucide-react';
 import {auth,configured} from './firebase';import {useTx} from './useTx';import {accounts,catOf,accOf,GRADS,FONTS} from './data';import {Format,TxHelper,MONTHS} from './helpers';
-import {NavItem,ThemeToggle,TabButton,Select} from './components';
+import {NavItem,ThemeToggle,TabButton,Select,IconTipButton,accountOptions} from './components';
 import Transactions from './Transactions';import Dashboard from './Dashboard';import Balance from './Balance';import Calendar from './Calendar';
 import Categories from './Categories';import Accounts from './Accounts';import SettingsPage from './Settings';import Investments from './Investments';import History from './History';import Cycle from './Cycle';import TodoPage from './Todo';import {useCollection} from './useCollection';import Gold from './Gold';import Cards from './Cards';import Debts from './Debts';
 import Entry from './Entry';import {useMonth} from './useMonth';import {useCategories} from './useCategories';import {useAccounts} from './useAccounts';
@@ -61,7 +61,7 @@ export default function App(){
  const removeDebt=(d:Debt)=>del('debt',d.person,async()=>{await purge([`debt-${d.id}-open`,...d.payments.map(p=>`debt-${d.id}-${p.id}`)]);await dbt.remove(d.id);},' Entries it created in your account are removed too.');
  const label=(t:Partial<Tx>)=>`${catOf(t.categoryId||'').name} ${Format.amount(t.amount??0)}`;
  if(!ready)return null;
- if(configured&&!user)return <div className="login"><div className="card"><h2>Expense Tracker</h2><p className="muted">Sign in to sync your entries across devices.</p><button className="btn" onClick={()=>signInWithGoogle().catch(e=>alert('Sign-in failed: '+(e?.message??e)))}>Continue with Google</button></div></div>;
+ if(configured&&!user)return <div className="login"><div className="card"><h2>Lifestyle Tracker</h2><p className="muted">Sign in to sync your entries across devices.</p><button className="btn" onClick={()=>signInWithGoogle().catch(e=>alert('Sign-in failed: '+(e?.message??e)))}>Continue with Google</button></div></div>;
  const isCurrent=y===now.getFullYear()&&m===now.getMonth();
  const shown=acc?tx.filter(t=>t.accountId===acc):tx,shownReport=acc?report.filter(t=>t.accountId===acc):report;
  const photo=st.photo||user?.photoURL,nm=st.name||user?.displayName;
@@ -84,20 +84,19 @@ export default function App(){
   Settings:<SettingsPage st={st} save={st.save} mode={mode} accent={accent} onMode={pickMode} onAccent={pickAccent} user={user} scanOrphans={()=>findOrphans(ac.accs.map(a=>a.id),cs.cats.map(c=>c.id))} purgeEntries={ids=>ask(`${ids.length} orphaned ${ids.length===1?'entry':'entries'}`,()=>purge(ids))}/>};
  return <div className="app-bg flex min-h-screen text-fg">
   {drawer&&<div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={()=>setDrawer(false)}/>}
-  <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-1 overflow-y-auto border-r border-line side-glass p-3 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:overflow-visible md:transition-[width] ${drawer?'translate-x-0':'-translate-x-full'} ${collapsed?'md:w-16':'md:w-64'}`}>
-   <button className={`group relative mb-1 hidden size-8 place-items-center rounded-lg text-muted hover:bg-line/50 md:grid ${collapsed?'self-center':'self-end'}`} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} onClick={()=>setCollapsed(c=>{localStorage.sb=c?'0':'1';return !c;})}>{collapsed?<ChevronsRight size={18}/>:<ChevronsLeft size={18}/>}<span className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-fg px-2 py-1 text-xs text-bg group-hover:block">{collapsed?'Expand sidebar':'Collapse sidebar'}</span></button>
+  <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col gap-1 overflow-hidden border-r border-line side-glass p-3 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:transition-[width] ${drawer?'translate-x-0':'-translate-x-full'} ${collapsed?'md:w-16':'md:w-64'}`}>
+   <IconTipButton label={collapsed?'Expand sidebar':'Collapse sidebar'} className={`mb-1 hidden size-8 place-items-center rounded-lg text-muted hover:bg-line/50 md:grid ${collapsed?'self-center':'self-end'}`} onClick={()=>setCollapsed(c=>{localStorage.sb=c?'0':'1';return !c;})}>{collapsed?<ChevronsRight size={18}/>:<ChevronsLeft size={18}/>}</IconTipButton>
    <div className="my-2 flex flex-col items-center gap-2">
     {photo?<img src={photo} alt="" className={`rounded-full object-cover ${collapsed?'size-16 md:size-9':'size-16'}`}/>:<span className={`grid place-items-center rounded-full text-2xl text-white ${collapsed?'size-16 md:size-9 md:text-sm':'size-16'}`} style={{background:'var(--grad)'}}>{(nm||'D')[0]}</span>}
     <span className={`text-sm font-medium ${collapsed?'md:hidden':''}`}>{nm||'Demo mode'}</span></div>
    <button onClick={()=>{setEdit({});setDrawer(false);}} aria-label="Add new" className={`mb-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-white ${collapsed?'md:px-0':''}`} style={{background:'var(--grad)'}}><Plus size={16}/><span className={`[font-weight:var(--nav-weight,500)] ${collapsed?'md:hidden':''}`}>Add new</span></button>
-   {NAV.map(([n,I])=><NavItem key={n} label={n} icon={I} active={page===n} collapsed={collapsed} onClick={()=>go(n)}/>)}
-   <div className="flex-1"/>
+   <nav aria-label="Pages" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{NAV.map(([n,I])=><NavItem key={n} label={n} icon={I} active={page===n} collapsed={collapsed} onClick={()=>go(n)}/>)}</nav>
    <ThemeToggle mode={mode} onChange={pickMode} collapsed={collapsed}/>
    {user&&<NavItem label="Log out" icon={LogOut} collapsed={collapsed} onClick={()=>signOutEverywhere()}/>}</aside>
   <main className="min-w-0 flex-1 p-4 pb-28 md:p-6 md:pb-6">
    <header className="mb-5 flex flex-wrap items-center justify-between gap-3">{page==='Dashboard'?<span/>:<h1 className="text-2xl font-semibold">{PAGES_WITHOUT_PERIOD.includes(page)?page:'My '+page}</h1>}
     {!PAGES_WITHOUT_PERIOD.includes(page)&&<div className="flex w-full items-center gap-2 sm:w-auto">
-     <Select className="min-w-0 flex-1 sm:w-40 sm:flex-none" label="Account" value={acc} onChange={setAcc} options={[{value:'',label:'All accounts'},...accounts.map(a=>({value:a.id,label:a.name}))]}/>
+     <Select className="min-w-0 flex-1 sm:w-40 sm:flex-none" label="Account" value={acc} onChange={setAcc} options={[{value:'',label:'All accounts'},...accountOptions(accounts)]}/>
      <Select className="min-w-0 flex-1 sm:w-36 sm:flex-none" label="Month" value={String(m)} onChange={v=>setM(+v)} options={MONTHS.map((n,i)=>({value:String(i),label:n}))}/>
      <Select className="w-24 shrink-0" label="Year" value={String(y)} onChange={v=>setY(+v)} options={[y-2,y-1,y,y+1].map(v=>({value:String(v),label:String(v)}))}/>
      <button className="icon grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-card/80 text-accent disabled:opacity-40" aria-label="Jump to current month" disabled={isCurrent} onClick={()=>{setY(now.getFullYear());setM(now.getMonth());}}><CalendarCheck size={18}/></button></div>}</header>

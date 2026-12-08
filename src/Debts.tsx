@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';import {Plus,Pencil,Trash2,Filter,History,HandCoins} from 'lucide-react';
-import {TxHelper,Format,DebtHelper} from './helpers';import {GlassCard,Segmented,Select,DatePicker,Checkbox,Modal} from './components';import type {Acc,Debt} from './types';
+import {TxHelper,Format,DebtHelper} from './helpers';import {GlassCard,Segmented,Select,DatePicker,Checkbox,Modal,accountOptions} from './components';import type {Acc,Debt} from './types';
 type View='all'|'given'|'taken'|'settled';
 const lab='flex flex-col gap-1 text-xs text-muted';
 const F0={given:true,taken:true,status:'any',range:'all',min:'',max:''};
@@ -55,7 +55,7 @@ export default function Debts({debts,accounts,save,remove,addPayment,removePayme
    <input required type="number" min="0.01" step="0.01" placeholder="Amount" value={form.amountText??''} onChange={e=>setForm({...form,amountText:e.target.value})}/>
    <div className={lab}>Date<DatePicker label="Date" value={form.date??today} onChange={v=>setForm({...form,date:v||today})} clearable={false}/></div>
    <div className={lab}>Due date<DatePicker label="Due date" placeholder="No due date" value={form.due??''} onChange={v=>setForm({...form,due:v})}/></div>
-   <div className={lab}>Update this account's balance<Select label="Account" value={form.accountId??''} onChange={v=>setForm({...form,accountId:v})} options={[{value:'',label:"Don't update any account"},...accounts.map(a=>({value:a.id,label:a.name}))]}/></div>
+   <div className={lab}>Update this account's balance<Select label="Account" value={form.accountId??''} onChange={v=>setForm({...form,accountId:v})} options={[{value:'',label:"Don't update any account"},...accountOptions(accounts)]}/></div>
    <input placeholder="Note (optional)" value={form.note??''} onChange={e=>setForm({...form,note:e.target.value})}/>
    <div className="row"><button type="button" className="ghost" onClick={()=>setForm(null)}>Cancel</button><button className="btn">Save</button></div></form></Modal>}
   {payFor&&<Modal title={payFor.direction==='given'?`${payFor.person} paid you`:`You paid ${payFor.person}`} onClose={()=>setPayFor(null)}><form className="contents" onSubmit={async e=>{e.preventDefault();await addPayment(payFor,{date:pay.date,amount:Math.min(+pay.amount,DebtHelper.remaining(payFor)),note:pay.note});setPayFor(null);}}>

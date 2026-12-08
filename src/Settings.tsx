@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import {Capacitor} from '@capacitor/core';import type {User} from 'firebase/auth';
-import {GRADS,FONTS} from './data';import {ThemeToggle,Segmented,Select,Checkbox} from './components';import {pwa} from './pwa';import type {S} from './useSettings';
+import {GRADS,FONTS} from './data';import {Toggle,Segmented,Select} from './components';import {pwa} from './pwa';import type {S} from './useSettings';
 const SW=['#6d5dfc','#06b6d4','#34c58a','#eab308','#f59e0b','#ef5b6b','#ec4899','#a855f7'];
 const CUR=['$','€','£','₹','¥'];
 export default function Settings({st,save,mode,accent,onMode,onAccent,user,scanOrphans,purgeEntries}:{st:S;save:(p:S)=>void;mode:string;accent:string;onMode:(v:string)=>void;onAccent:(v:string)=>void;user:User|null;scanOrphans:()=>Promise<string[]>;purgeEntries:(ids:string[])=>void}){
@@ -7,16 +7,16 @@ export default function Settings({st,save,mode,accent,onMode,onAccent,user,scanO
  const [orphans,setOrphans]=useState<string[]|null>(null),[,tick]=useState(0);useEffect(()=>pwa.subscribe(()=>tick(n=>n+1)),[]);
  const c=st.currency||'$',font=st.font||'system';
  const pick=(f:File)=>{const img=new Image();img.onload=()=>{const k=document.createElement('canvas');k.width=k.height=128;const s=Math.min(img.width,img.height);k.getContext('2d')!.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,128,128);save({photo:k.toDataURL('image/jpeg',.8)});URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);};
- return <div className="bal">
+ return <div className="masonry">
   <div className="card"><h3>Appearance</h3><p className="muted">Saved to your account, so every device uses the same look.</p>
-   <ThemeToggle mode={mode} onChange={onMode}/>
-   <div className="my-2 px-3"><Checkbox checked={mode==='black'} onChange={v=>onMode(v?'black':'dark')}>Pure black background (AMOLED)</Checkbox></div>
+   <Toggle checked={mode!=='light'} onChange={v=>onMode(v?'dark':'light')}>Dark mode</Toggle>
+   <Toggle checked={mode==='black'} onChange={v=>onMode(v?'black':'dark')}>Pure black background (AMOLED)</Toggle>
    <p className="muted">Accent color</p>
    <div className="sw">{SW.map(x=><button key={x} aria-label={x} className={accent===x?'on':''} style={{background:x}} onClick={()=>onAccent(x)}/>)}<input type="color" value={accent} onChange={e=>onAccent(e.target.value)} aria-label="Custom accent color"/></div></div>
   <div className="card"><h3>Gradient</h3><p className="muted">Adds a gradient to buttons, the sidebar and headings.</p>
    <div className="mt-3 flex flex-wrap items-center gap-3"><button className={`h-9 rounded-full border px-4 text-sm ${!st.gradient?'border-accent text-accent':'border-line text-muted'}`} aria-pressed={!st.gradient} onClick={()=>save({gradient:''})}>None</button>{Object.entries(GRADS).map(([n,g])=><button key={n} title={n} aria-label={n+' gradient'} aria-pressed={st.gradient===n} className={`size-9 rounded-full transition ${st.gradient===n?'ring-2 ring-fg ring-offset-2 ring-offset-card':''}`} style={{background:`linear-gradient(135deg,${g[0]},${g[1]})`}} onClick={()=>save({gradient:n})}/>)}</div></div>
   <div className="card"><h3>Frosted glass</h3><p className="muted">Apple-style translucent panels. Raise the slider for more transparency and blur.</p>
-   <div className="px-3"><Checkbox checked={st.glassOn!==false} onChange={v=>save({glassOn:v})}>Glass effect</Checkbox></div>
+   <Toggle checked={st.glassOn!==false} onChange={v=>save({glassOn:v})}>Glass effect</Toggle>
    <label className="mt-3 flex flex-col gap-1 text-xs text-muted">Transparency {st.glass??55}%<input type="range" min={0} max={100} value={st.glass??55} disabled={st.glassOn===false} className="accent-accent" onChange={e=>save({glass:+e.target.value})}/></label></div>
   <div className="card"><h3>Text</h3><p className="muted">Font, size and sidebar text weight.</p>
    <Select label="Font" value={font} onChange={v=>save({font:v})} options={Object.entries(FONTS).map(([k,f])=>({value:k,label:f.label}))}/>

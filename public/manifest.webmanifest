@@ -1,2 +1,2 @@
-{"name":"Expense Tracker","short_name":"Expenses","description":"Expenses, budgets, investments, cycle tracker and to-do list","start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#0d0928","theme_color":"#6d5dfc",
+{"name":"Lifestyle Tracker","short_name":"Lifestyle","description":"Expenses, budgets, investments, cycle tracker and to-do list","start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#0d0928","theme_color":"#6d5dfc",
  "icons":[{"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/icons/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
