@@ -28,6 +28,9 @@ export default function App(){
   else{delete r.dataset.grad;r.style.removeProperty('--g1');r.style.removeProperty('--g2');r.style.setProperty('--grad','var(--accent)');}
   localStorage.mode=mode;localStorage.accent=accent;},[mode,accent,st.gradient]);
  useEffect(()=>{const r=document.documentElement;r.style.setProperty('--font',(FONTS[st.font||'system']??FONTS.system).stack);r.style.fontSize=({small:'14px',medium:'16px',large:'18px'} as Record<string,string>)[st.fontSize||'medium'];r.style.setProperty('--nav-weight',String(st.navWeight??500));},[st.font,st.fontSize,st.navWeight]);
+ useEffect(()=>{ // the browser's status bar and gesture bar take this colour, so match the page background
+  const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();document.querySelectorAll('meta[name=theme-color]').forEach(x=>x.remove());
+  const meta=document.createElement('meta');meta.name='theme-color';meta.content=bg;document.head.appendChild(meta);},[mode]);
  useEffect(()=>{const r=document.documentElement.style,on=st.glassOn!==false,L=st.glass??55;r.setProperty('--glass-a',on?`${Math.round(90-L*.55)}%`:'94%');r.setProperty('--glass-b',on?`${Math.round(8+L*.3)}px`:'0px');r.setProperty('--glass-s',on?`${100+L}%`:'100%');},[st.glass,st.glassOn]);
  const pickMode=(v:string)=>{setMode(v);st.save({mode:v});},pickAccent=(v:string)=>{setAccent(v);st.save({accent:v});};
  const go=(p:string)=>{setPage(p);setDrawer(false);};

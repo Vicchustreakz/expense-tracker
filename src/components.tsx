@@ -85,3 +85,5 @@ export const Chip=({on,onClick,children,color}:{on:boolean;onClick:()=>void;chil
  <button type="button" aria-pressed={on} onClick={onClick} className={`rounded-full border px-3 py-1 text-xs transition ${on?'border-transparent text-white':'border-line text-muted hover:bg-line/40'}`} style={on?{background:color??'var(--grad)'}:undefined}>{children}</button>;
 /** Account choices for a Select; credit cards get a card icon on the right. */
 export const accountOptions=(l:Acc[])=>l.map(a=>({value:a.id,label:a.name,badge:a.type==='credit'?<CreditCard size={14} className="text-accent" aria-label="Credit card"/>:undefined}));
+/** Small loading ring for values that are still being fetched. */
+export const Spinner=({size=16}:{size?:number})=><span role="status" aria-label="Loading" className="inline-block animate-spin rounded-full border-2 border-line border-t-accent align-middle" style={{width:size,height:size}}/>;
