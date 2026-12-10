@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';import {Plus,Pencil,Trash2,Star,Copy,ChevronDown,Repeat,Search,X,Check} from 'lucide-react';
-import {TxHelper,Format,TodoHelper,TodoView} from './helpers';import {GlassCard,Segmented,Select,DatePicker,Chip} from './components';import type {Todo} from './types';
+import {TxHelper,Format,TodoHelper,TodoView} from './helpers';import {GlassCard,Segmented,Select,DatePicker,Chip,Overlay} from './components';import type {Todo} from './types';
 const PRIORITY={high:'#ef5b6b',medium:'#f59e0b',low:'#34c58a'} as const;
 const VIEWS:[TodoView,string][]=[['all','All'],['today','Today'],['upcoming','Upcoming'],['overdue','Overdue'],['done','Done']];
 const SORTS=[{value:'due',label:'Due date'},{value:'priority',label:'Priority'},{value:'newest',label:'Newest'},{value:'title',label:'A to Z'}];
@@ -24,7 +24,7 @@ export default function TodoPage({todos,save,patch,remove,clearDone}:{todos:Todo
     <Select label="List" value={list} onChange={setList} options={[{value:'',label:'All lists'},...lists.map(l=>({value:l,label:l}))]}/><Select label="Sort" value={sort} onChange={setSort} options={SORTS}/><Select label="Group" value={group} onChange={setGroup} options={GROUPS}/></div></GlassCard>
   {shown.length===0&&<GlassCard><p className="text-sm text-muted">{view==='done'?'Nothing completed yet.':'No tasks here. Add one above to get started.'}</p></GlassCard>}
   {groups.map(([name,items])=><div key={name}>{name&&<h3 className="mb-2 px-1 text-sm capitalize text-muted">{name} · {items.length}</h3>}
-   <div className="grid items-start gap-2 lg:grid-cols-2">{items.map(t=>{const over=TodoHelper.isOverdue(t,today),color=TodoHelper.listColor(t.list),exp=open[t.id];return <div key={t.id} className="glass rounded-2xl p-3">
+   <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">{items.map(t=>{const over=TodoHelper.isOverdue(t,today),color=TodoHelper.listColor(t.list),exp=open[t.id];return <div key={t.id} className="glass rounded-2xl p-3">
     <div className="flex items-start gap-3">
      <button role="checkbox" aria-checked={t.done} aria-label={t.done?'Mark not done':'Mark done'} onClick={()=>toggle(t)} className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 text-white transition ${t.done?'border-transparent':''}`} style={{borderColor:t.done?undefined:PRIORITY[t.priority],background:t.done?'var(--grad)':undefined}}>{t.done&&<Check size={14} strokeWidth={3}/>}</button>
      <div className="min-w-0 flex-1"><p className={`font-medium ${t.done?'text-muted line-through':''}`}>{t.title}</p>{t.notes&&<p className="line-clamp-2 text-xs text-muted">{t.notes}</p>}
@@ -44,7 +44,7 @@ function TodoForm({init,lists,onSave,onClose}:{init:Partial<Todo>;lists:string[]
  const set=(k:string)=>(v:any)=>setF({...f,[k]:v}),today=TxHelper.isoDate(new Date());
  const addSub=()=>{if(!sub.trim())return;setF({...f,subtasks:[...f.subtasks,{id:'s'+Date.now(),text:sub.trim(),done:false}]});setSub('');};
  const submit=(e:React.FormEvent)=>{e.preventDefault();const {tagsText,...rest}=f;onSave({...rest,title:rest.title.trim(),list:newList.trim()||rest.list,tags:tagsText.split(',').map((s:string)=>s.trim().replace(/^#/,'')).filter(Boolean)});};
- return <div className="modal" onClick={onClose}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={submit}>
+ return <Overlay onClose={onClose}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={submit}>
   <h3>{f.id?'Edit task':'New task'}</h3>
   <input required autoFocus placeholder="Task title" value={f.title} onChange={e=>set('title')(e.target.value)}/>
   <textarea className={field} rows={2} placeholder="Notes" value={f.notes} onChange={e=>set('notes')(e.target.value)}/>
@@ -56,4 +56,4 @@ function TodoForm({init,lists,onSave,onClose}:{init:Partial<Todo>;lists:string[]
   <input placeholder="Tags, separated by commas" value={f.tagsText} onChange={e=>set('tagsText')(e.target.value)}/>
   <p className="text-xs text-muted">Subtasks</p>{f.subtasks.map((s:any)=><div key={s.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{s.text}</span><button type="button" className="icon" aria-label="Remove subtask" onClick={()=>set('subtasks')(f.subtasks.filter((x:any)=>x.id!==s.id))}><X size={14}/></button></div>)}
   <div className="flex gap-2"><input className="flex-1" placeholder="Add a subtask" value={sub} onChange={e=>setSub(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addSub();}}}/><button type="button" className="ghost" onClick={addSub}>Add</button></div>
-  <div className="row"><button type="button" className="ghost" onClick={onClose}>Cancel</button><button className="btn">Save task</button></div></form></div>;}
+  <div className="row"><button type="button" className="ghost" onClick={onClose}>Cancel</button><button className="btn">Save task</button></div></form></Overlay>;}

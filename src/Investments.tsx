@@ -1,5 +1,5 @@
 import {TxHelper,Format} from './helpers';
-import {Spinner} from './components';
+import {Spinner,Overlay} from './components';
 import {useEffect,useState} from 'react';import {Plus,Pencil,Trash2,RefreshCw} from 'lucide-react';import type {Hold} from './useHoldings';
 const API=import.meta.env.VITE_STOCK_API as string|undefined;
 type Q={symbol:string;price?:number;prev?:number};
@@ -32,11 +32,11 @@ export default function Investments({list,save,remove}:{list:Hold[];save:(h:any)
    {rows.map(({h,p,day,inv,val,pl})=><tr key={h.id}><td><b>{h.name}</b><small className="muted" style={{display:'block'}}>{h.symbol}</small></td><td>{h.qty}</td><td>{Format.rupees(h.avg)}</td><td>{p!=null?Format.rupees(p):busy?<Spinner/>:'—'}</td>
     <td className={Format.tone(day??0)}>{day!=null?`${day>=0?'+':''}${day.toFixed(2)}%`:busy?<Spinner/>:'—'}</td><td>{Format.rupees(inv)}</td><td>{Format.rupees(val)}</td><td className={Format.tone(pl)}>{pl>=0?'+':''}{Format.rupees(pl)}<small style={{display:'block'}}>{inv?(pl/inv*100).toFixed(1):0}%</small></td>
     <td><button className="icon" aria-label={`Edit ${h.name}`} onClick={()=>setF({...h,qty:String(h.qty),avg:String(h.avg)})}><Pencil size={15}/></button><button className="icon" aria-label={`Delete ${h.name}`} onClick={()=>remove(h.id)}><Trash2 size={15}/></button></td></tr>)}</tbody></table>}</div>
-  {f&&<div className="modal" onClick={()=>setF(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();await save({id:f.id,symbol:f.symbol,name:f.name,qty:+f.qty,avg:+f.avg});setF(null);}}>
+  {f&&<Overlay onClose={()=>setF(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();await save({id:f.id,symbol:f.symbol,name:f.name,qty:+f.qty,avg:+f.avg});setF(null);}}>
    <h3>{f.id?'Edit holding':'Add stock'}</h3>
    {!f.symbol?<Picker onPick={s=>setF({...f,...s})}/>:<>
     <div><b>{f.name}</b><small className="muted" style={{display:'block'}}>{f.symbol}</small></div>
     <input type="number" required min="0" step="any" placeholder="Quantity" value={f.qty??''} onChange={e=>setF({...f,qty:e.target.value})}/>
     <input type="number" required min="0" step="any" placeholder="Average buy price (₹)" value={f.avg??''} onChange={e=>setF({...f,avg:e.target.value})}/>
     <div className="row"><button type="button" className="ghost" onClick={()=>setF(f.id?null:{})}>{f.id?'Cancel':'Back'}</button><button className="btn">Save holding</button></div></>}
-   {!f.symbol&&<div className="row"><button type="button" className="ghost" onClick={()=>setF(null)}>Cancel</button></div>}</form></div>}</div>;}
+   {!f.symbol&&<div className="row"><button type="button" className="ghost" onClick={()=>setF(null)}>Cancel</button></div>}</form></Overlay>}</div>;}

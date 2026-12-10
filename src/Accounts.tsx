@@ -1,5 +1,5 @@
 import {useState} from 'react';import {Plus,Pencil,Trash2} from 'lucide-react';
-import {icons} from './data';import {TxHelper,Format,AccountHelper} from './helpers';import {Select,Checkbox} from './components';import type {Acc,Tx} from './types';
+import {icons} from './data';import {TxHelper,Format,AccountHelper} from './helpers';import {Select,Checkbox,Overlay} from './components';import type {Acc,Tx} from './types';
 const SW=['#6d5dfc','#06b6d4','#34c58a','#10b981','#eab308','#f59e0b','#ef5b6b','#ec4899','#a855f7','#94a3b8'];
 const IC=['Landmark','Banknote','CreditCard','Wallet','PiggyBank','Smartphone','Briefcase'];
 type Form=Acc&{op:string;asIncome:boolean};
@@ -18,7 +18,7 @@ export default function Accounts({accs,tx,allTx,save,remove,onOpen}:{accs:Acc[];
    <div className="stmt"><span>Transfers</span><b>{Format.amount(s.tr)}</b></div>
    <div className="stmt total"><span>This month</span><b className={s.net<0?'expense':'income'}>{Format.amount(s.net)}</b></div>
    <button className="ghost" style={{width:'100%',justifyContent:'center'}} onClick={()=>onOpen(a.id)}>View entries</button></div>;})}</div>
-  {f&&<div className="modal" onClick={()=>setF(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();const {op,asIncome,...a}=f,amount=+op||0,asInc=!a.id&&asIncome&&amount>0;
+  {f&&<Overlay onClose={()=>setF(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();const {op,asIncome,...a}=f,amount=+op||0,asInc=!a.id&&asIncome&&amount>0;
     await save({...a,id:a.id||a.name.toLowerCase().replace(/\W+/g,'-')+Date.now().toString(36),opening:asInc?0:amount},asInc?amount:0);setF(null);}}>
    <h3>{f.id?'Edit account':'Add account'}</h3>
    <input required placeholder="Account name" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
@@ -27,5 +27,5 @@ export default function Accounts({accs,tx,allTx,save,remove,onOpen}:{accs:Acc[];
    {!f.id&&<Checkbox checked={f.asIncome} onChange={v=>setF({...f,asIncome:v})}>Also record it as an income entry today</Checkbox>}
    <div className="picker">{IC.map(n=>{const I=icons[n];return <button type="button" key={n} aria-label={n} aria-pressed={f.icon===n} className={f.icon===n?'on':''} onClick={()=>setF({...f,icon:n})}><I size={18}/></button>;})}</div>
    <div className="sw">{SW.map(c=><button type="button" key={c} aria-label={c} className={f.color===c?'on':''} style={{background:c}} onClick={()=>setF({...f,color:c})}/>)}<input type="color" value={f.color} onChange={e=>setF({...f,color:e.target.value})} aria-label="Custom color"/></div>
-   <div className="row"><button type="button" className="ghost" onClick={()=>setF(null)}>Cancel</button><button className="btn">Save account</button></div></form></div>}
+   <div className="row"><button type="button" className="ghost" onClick={()=>setF(null)}>Cancel</button><button className="btn">Save account</button></div></form></Overlay>}
  </div>;}

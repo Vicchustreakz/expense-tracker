@@ -1,8 +1,10 @@
 import {ReactNode,RefObject,KeyboardEvent,CSSProperties,useEffect,useRef,useState} from 'react';import {createPortal} from 'react-dom';import {Moon,Sun,ChevronDown,ChevronLeft,ChevronRight,CalendarDays,CreditCard,Check as CheckIcon} from 'lucide-react';import {catOf,icons} from './data';import type {Acc} from './types';import {TxHelper,Format,MONTHS} from './helpers';
 export const GlassCard=({className='',children}:{className?:string;children:ReactNode})=>
  <div className={`min-w-0 glass rounded-3xl p-4 sm:p-5 ${className}`}>{children}</div>;
+/** Dim backdrop for dialogs, rendered in <body> so it always covers the whole screen. */
+export function Overlay({onClose,children}:{onClose:()=>void;children:ReactNode}){return createPortal(<div className="modal" onClick={onClose}>{children}</div>,document.body);}
 export function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
- return <div className="modal" onClick={onClose}><div className="card form" onClick={e=>e.stopPropagation()}><h3>{title}</h3>{children}</div></div>;}
+ return <Overlay onClose={onClose}><div className="card form" onClick={e=>e.stopPropagation()}><h3>{title}</h3>{children}</div></Overlay>;}
 export function CategoryIcon({id,size=18}:{id:string;size?:number}){const c=catOf(id),I=icons[c.icon]??icons.Tag;
  return <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{background:c.color+'33',color:c.color}}><I size={size}/></span>;}
 export function Segmented<T extends string>({options,value,onChange}:{options:[T,string][];value:T;onChange:(v:T)=>void}){

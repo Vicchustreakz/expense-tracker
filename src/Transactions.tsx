@@ -30,14 +30,14 @@ export default function Transactions({tx,y,m,onEdit,onDelete}:{tx:Tx[];y:number;
    <div className="mt-4 flex flex-wrap items-center gap-5">{TYPES.map(k=><Checkbox key={k} checked={draft.types[k]} onChange={v=>setDraft({...draft,types:{...draft.types,[k]:v}})}><span className="capitalize">{k}</span></Checkbox>)}
     <span className="ml-auto flex gap-2"><button className={field} onClick={reset}>Reset</button><button className="rounded-xl px-4 py-2 text-sm text-white" style={{background:'var(--grad)'}} onClick={()=>setApplied(draft)}>Apply</button></span></div></GlassCard>}
   {groups.length===0&&<GlassCard><p className="text-sm text-muted">No entries match. Change the filters or add a new entry.</p></GlassCard>}
-  <div className="grid items-start gap-5 md:grid-cols-2">{groups.map(([date,list])=><div key={date}>
+  <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">{groups.map(([date,list])=><div key={date} className="min-w-0">
    <div className="mb-2 flex items-center justify-between px-1 text-sm text-muted"><span>{Format.longDate(date)}</span><span>Total <b className="text-fg">{Format.amount(TxHelper.netChange(list))}</b></span></div>
-   <div className="grid gap-2">{list.map(t=>{const cat=catOf(t.categoryId);return <div key={t.id} role="button" tabIndex={0} aria-label={`Edit ${cat.name}`} onClick={()=>onEdit(t)} onKeyDown={e=>e.key==='Enter'&&onEdit(t)}
-     className="glass flex cursor-pointer items-center gap-3 rounded-2xl p-3 transition hover:brightness-105">
+   <div className="grid grid-cols-1 gap-2">{list.map(t=>{const cat=catOf(t.categoryId);return <div key={t.id} role="button" tabIndex={0} aria-label={`Edit ${cat.name}`} onClick={()=>onEdit(t)} onKeyDown={e=>e.key==='Enter'&&onEdit(t)}
+     className="glass flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl p-3 transition hover:brightness-105">
      <CategoryIcon id={t.categoryId}/>
-     <div className="min-w-0 flex-1"><p className="truncate font-medium">{cat.name}</p>
-      <p className="flex items-center gap-1 truncate text-xs text-muted">{t.toAccountId?<><CornerDownRight size={12}/>{accOf(t.accountId).name} → {accOf(t.toAccountId).name}</>:accOf(t.accountId).name}{t.note&&<> · {t.note}</>}</p></div>
-     <div className="text-right"><p className={`font-semibold ${Format.toneOf(t)}`}>{Format.signedAmount(t)}</p><p className="text-xs capitalize text-muted">{t.type}</p></div>
+     <div className="min-w-0 flex-1"><p className="font-medium [overflow-wrap:anywhere]">{cat.name}</p>
+      <p className="line-clamp-4 text-xs text-muted [overflow-wrap:anywhere]">{t.toAccountId?<><CornerDownRight size={12} className="mr-1 inline"/>{accOf(t.accountId).name} → {accOf(t.toAccountId).name}</>:accOf(t.accountId).name}{t.note&&<> · {t.note}</>}</p></div>
+     <div className="shrink-0 text-right"><p className={`font-semibold ${Format.toneOf(t)}`}>{Format.signedAmount(t)}</p><p className="text-xs capitalize text-muted">{t.type}</p></div>
      <button className="icon" aria-label="Edit entry" onClick={e=>{e.stopPropagation();onEdit(t);}}><Pencil size={15}/></button>
      <button className="icon" aria-label="Delete entry" onClick={e=>{e.stopPropagation();onDelete(t.id);}}><Trash2 size={15}/></button></div>;})}</div></div>)}</div>
  </section>;}

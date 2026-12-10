@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';import {ChevronLeft,ChevronRight,Pencil,Trash2,Plus} from 'lucide-react';
-import {TxHelper,Format,CycleHelper,MONTHS} from './helpers';import {GlassCard,Chip,DatePicker} from './components';import type {Period,SymptomLog} from './types';
+import {TxHelper,Format,CycleHelper,MONTHS} from './helpers';import {GlassCard,Chip,DatePicker,Overlay} from './components';import type {Period,SymptomLog} from './types';
 const FLOWS=['None','Light','Medium','Heavy'],MOODS=['Happy','Calm','Sad','Anxious','Irritable','Energetic'];
 const SYMPTOMS=['Cramps','Headache','Bloating','Fatigue','Acne','Back pain','Nausea','Cravings','Tender breasts','Insomnia'];
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],PINK='linear-gradient(135deg,#f472b6,#c084fc)';
@@ -53,18 +53,18 @@ export default function Cycle(p:Props){
     {model.sorted.length===0&&<p className="text-sm text-muted">No periods logged yet. Add your last period to start predictions.</p>}
     <ul className="divide-y divide-line">{[...model.sorted].reverse().map(x=><li key={x.id} className="flex items-center gap-3 py-2 text-sm"><span className="flex-1">{Format.dayMonth(x.start)} – {x.end?Format.dayMonth(x.end):'ongoing'}<small className="ml-2 text-muted">{x.end?`${TxHelper.daysBetween(x.start,x.end)+1} days`:''}</small></span>
      <button className="icon" aria-label="Edit period" onClick={()=>setPForm(x)}><Pencil size={15}/></button><button className="icon" aria-label="Delete period" onClick={()=>p.removePeriod(x.id)}><Trash2 size={15}/></button></li>)}</ul></GlassCard></div>
-  {pForm&&<div className="modal" onClick={()=>setPForm(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();p.savePeriod({...pForm,end:pForm.end&&pForm.end<(pForm.start??'')?pForm.start:pForm.end??''});setPForm(null);}}>
+  {pForm&&<Overlay onClose={()=>setPForm(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();p.savePeriod({...pForm,end:pForm.end&&pForm.end<(pForm.start??'')?pForm.start:pForm.end??''});setPForm(null);}}>
    <h3>{pForm.id?'Edit period':'Add period'}</h3><DatePicker label="Start date" value={pForm.start??''} onChange={v=>setPForm({...pForm,start:v})} clearable={false}/><DatePicker label="End date" placeholder="End date (optional)" value={pForm.end??''} onChange={v=>setPForm({...pForm,end:v})}/>
-   <div className="row"><button type="button" className="ghost" onClick={()=>setPForm(null)}>Cancel</button><button className="btn" disabled={!pForm.start}>Save</button></div></form></div>}
+   <div className="row"><button type="button" className="ghost" onClick={()=>setPForm(null)}>Cancel</button><button className="btn" disabled={!pForm.start}>Save</button></div></form></Overlay>}
   {logging&&<LogForm date={logging} init={p.logs.find(l=>l.date===logging)} onClose={()=>setLogging(null)} onSave={l=>{p.saveLog(l);setLogging(null);}} onDelete={d=>{p.removeLog(d);setLogging(null);}}/>}</div>;}
 function LogForm({date,init,onSave,onDelete,onClose}:{date:string;init?:SymptomLog;onSave:(l:any)=>void;onDelete:(d:string)=>void;onClose:()=>void}){
  const [f,setF]=useState({date,flow:'None',mood:'',symptoms:[] as string[],note:'',...(init?{flow:init.flow,mood:init.mood,symptoms:init.symptoms,note:init.note}:{})});
  const toggle=(s:string)=>setF({...f,symptoms:f.symptoms.includes(s)?f.symptoms.filter(x=>x!==s):[...f.symptoms,s]});
- return <div className="modal" onClick={onClose}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();onSave(f);}}>
+ return <Overlay onClose={onClose}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();onSave(f);}}>
   <h3>Log for {Format.longDate(f.date)}</h3>
   <DatePicker label="Date" value={f.date} onChange={v=>setF({...f,date:v||f.date})} clearable={false}/>
   <p className="text-xs text-muted">Flow</p><div className="flex flex-wrap gap-2">{FLOWS.map(x=><Chip key={x} on={f.flow===x} color="#f472b6" onClick={()=>setF({...f,flow:x})}>{x}</Chip>)}</div>
   <p className="text-xs text-muted">Mood</p><div className="flex flex-wrap gap-2">{MOODS.map(x=><Chip key={x} on={f.mood===x} color="#a78bfa" onClick={()=>setF({...f,mood:f.mood===x?'':x})}>{x}</Chip>)}</div>
   <p className="text-xs text-muted">Symptoms</p><div className="flex flex-wrap gap-2">{SYMPTOMS.map(x=><Chip key={x} on={f.symptoms.includes(x)} color="#fb923c" onClick={()=>toggle(x)}>{x}</Chip>)}</div>
   <input placeholder="Note" value={f.note} onChange={e=>setF({...f,note:e.target.value})}/>
-  <div className="row">{init&&<button type="button" className="ghost" onClick={()=>onDelete(f.date)}>Delete log</button>}<button type="button" className="ghost" onClick={onClose}>Cancel</button><button className="btn">Save log</button></div></form></div>;}
+  <div className="row">{init&&<button type="button" className="ghost" onClick={()=>onDelete(f.date)}>Delete log</button>}<button type="button" className="ghost" onClick={onClose}>Cancel</button><button className="btn">Save log</button></div></form></Overlay>;}

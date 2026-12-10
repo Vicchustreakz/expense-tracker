@@ -24,7 +24,7 @@ main{flex:1;padding:22px;min-width:0}header{display:flex;justify-content:space-b
 .modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px}.form{display:flex;flex-direction:column;gap:10px;width:min(380px,100%)}.form h3{margin:0}.form .row{justify-content:flex-end}
 .login{min-height:100vh;display:grid;place-items:center}.login .card{display:flex;flex-direction:column;gap:12px;align-items:center}
 
-@media(max-width:600px){.app{flex-direction:column-reverse}.side{width:100%;height:auto;position:sticky;bottom:0;flex-direction:row;overflow-x:auto;border-top:1px solid var(--line);border-right:0}.me,.grow{display:none}
+@media(max-width:600px){.app{flex-direction:column-reverse}.side{width:100%;height:auto;position:sticky;bottom:0;flex-direction:row;overflow-x:auto;border-top:1px solid var(--line);border-right:0}.me{display:none}
 .tx{grid-template-columns:40px 1fr auto auto auto}.acc,.typ{display:none}main{padding:14px}}
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}.dash{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
 .stat{display:flex;justify-content:space-between;align-items:center}.stat h3,.dash h3{margin:0;font-size:16px}.stat p{margin:6px 0 0;font-size:26px;font-weight:600}
@@ -83,5 +83,7 @@ main{flex:1;padding:22px;min-width:0}header{display:flex;justify-content:space-b
 
 .masonry{columns:2 380px;column-gap:16px}.masonry>.card{break-inside:avoid;margin-bottom:16px}
 .masonry h3{margin:0 0 6px;font-size:16px}.masonry label{display:flex;flex-direction:column;gap:4px;color:var(--muted);margin:10px 0}.masonry label.file{flex-direction:row;margin:0;color:var(--text);cursor:pointer}
+.modal{inset:-80px 0 -80px 0;padding:96px 16px}
+html{overflow-x:hidden}
 @tailwind components;
 @tailwind utilities;

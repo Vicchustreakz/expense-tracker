@@ -1,4 +1,4 @@
-import {Select} from './components';
+import {Select,Overlay} from './components';
 import {TxHelper,Format} from './helpers';
 import {curr} from './data';
 import {useState} from 'react';import {Plus,Pencil,Trash2} from 'lucide-react';
@@ -15,12 +15,12 @@ export default function Categories({cats,tx,save,remove}:{cats:Cat[];tx:Tx[];sav
     <span className="name">{c.name}<small>{c.tag||'No tag'} · {spent(c.id).toFixed(2)}{curr()} this month</small></span>
     <button className="icon" aria-label={`Edit ${c.name}`} onClick={()=>setF(c)}><Pencil size={15}/></button>
     <button className="icon" aria-label={`Delete ${c.name}`} onClick={()=>remove(c.id)}><Trash2 size={15}/></button></div>;})}</div></div>)}
-  {f&&<div className="modal" onClick={()=>setF(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();await save({...f,id:f.id||f.name.toLowerCase().replace(/\W+/g,'-')+Date.now().toString(36)});setF(null);}}>
+  {f&&<Overlay onClose={()=>setF(null)}><form className="card form" onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();await save({...f,id:f.id||f.name.toLowerCase().replace(/\W+/g,'-')+Date.now().toString(36)});setF(null);}}>
    <h3>{f.id?'Edit category':'Add category'}</h3>
    <input required placeholder="Name" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
    <input placeholder="Tag, e.g. #gym" value={f.tag} onChange={e=>setF({...f,tag:e.target.value})}/>
    <Select label="Category type" value={f.type} onChange={v=>setF({...f,type:v as Cat['type']})} options={[{value:'expense',label:'Expense'},{value:'income',label:'Income'}]}/>
    <div className="picker">{Object.entries(icons).map(([n,I])=><button type="button" key={n} aria-label={n} aria-pressed={f.icon===n} className={f.icon===n?'on':''} onClick={()=>setF({...f,icon:n})}><I size={18}/></button>)}</div>
    <div className="sw">{SW.map(c=><button type="button" key={c} aria-label={c} className={f.color===c?'on':''} style={{background:c}} onClick={()=>setF({...f,color:c})}/>)}<input type="color" value={f.color} onChange={e=>setF({...f,color:e.target.value})} aria-label="Custom color"/></div>
-   <div className="row"><button type="button" className="ghost" onClick={()=>setF(null)}>Cancel</button><button className="btn">Save category</button></div></form></div>}
+   <div className="row"><button type="button" className="ghost" onClick={()=>setF(null)}>Cancel</button><button className="btn">Save category</button></div></form></Overlay>}
  </div>;}
